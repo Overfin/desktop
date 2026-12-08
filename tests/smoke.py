@@ -31,7 +31,7 @@ PAGE = """<!doctype html>
   const n = window.OverfinNative;
   if (n) {
     const bar = getComputedStyle(document.documentElement).getPropertyValue('--overfin-titlebar-height').trim();
-    n.metadata(JSON.stringify({ title: 'canPlay ' + n.canPlay('video/x-matroska; codecs="avc1.64001f, mp4a.40.2"') + ' bar ' + bar }));
+    n.metadata(JSON.stringify({ title: 'canPlay ' + n.canPlay('video/x-matroska; codecs="avc1.64001f, mp4a.40.2"') + ' hdr ' + (window.OverfinApp ? OverfinApp.hdr() : 'none') + ' bar ' + bar }));
     n.controls(false);
     n.load(location.origin + '/test.mkv', true, 0);
     // Full screen, then Esc leaves it (the app's, as the page sees it).
@@ -160,6 +160,7 @@ def main():
         ("the page's marker arrived", seen["titlebar"]),
         ("controls(false) arrived", seen["controls"]),
         ("canPlay answered 'probably'", (seen["metadata"] or "").startswith("canPlay probably ")),
+        ("the app shows HDR10 and HLG", ' hdr ["hdr10","hlg"] ' in (seen["metadata"] or "")),
         ("the page has the bar's height", re.search(r" bar [1-9][0-9]*px$", seen["metadata"] or "") is not None),
         ("load arrived", seen["load"]),
         ("the player reported playing", seen["playing"]),

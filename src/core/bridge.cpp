@@ -20,6 +20,10 @@ namespace {
 // Backspace outside a text field goes back, as the window's other ways do;
 // Esc ends full screen. Both only when the page left the key alone.
 // The site's marker says whether its header makes room for the title bar.
+//
+// OverfinApp.hdr() says which HDR ranges the app shows, as Android's app
+// does (the SDK's app-hdr quirk): HDR10 and HLG, as the player maps them
+// onto any screen itself. Dolby Vision is never named.
 constexpr const char *kScript = R"JS((() => {
   if (window.OverfinNative) return;
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.%NAME%;
@@ -53,6 +57,7 @@ constexpr const char *kScript = R"JS((() => {
     controls: (shown) => post('controls', !!shown),
   };
   Object.defineProperty(window, 'OverfinNative', { value: Object.freeze(native), configurable: false, writable: false });
+  Object.defineProperty(window, 'OverfinApp', { value: Object.freeze({ hdr: () => '["hdr10","hlg"]' }), configurable: false, writable: false });
   let on = false;
   Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get() { return on ? document.documentElement : null; } });
   Object.defineProperty(Document.prototype, 'fullscreenEnabled', { configurable: true, get() { return true; } });
