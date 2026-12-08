@@ -263,6 +263,7 @@ void Site::load_video(const std::string &url, bool autoplay, long long start_ms)
 // window too: the picture may lie under it (its own surface, video.h).
 void Site::video_shown(bool shown) {
     if (view_) webkit_web_view_set_background_color(view_, shown ? &kClear : &kPage);
+    if (video_) video_->shown(shown);
     if (GtkRoot *root = gtk_widget_get_root(overlay_)) {
         if (shown) gtk_widget_add_css_class(GTK_WIDGET(root), "video-under");
         else gtk_widget_remove_css_class(GTK_WIDGET(root), "video-under");

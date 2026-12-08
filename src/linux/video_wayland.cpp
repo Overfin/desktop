@@ -151,6 +151,7 @@ public:
     ~SurfaceVideo() override;
     GtkWidget *widget() const override { return place_; }
     void redraw() override;
+    void shown(bool shown) override;
 
     void place();
 
@@ -208,6 +209,7 @@ private:
     int x_ = 0, y_ = 0, width_ = 0, height_ = 0; // in the window's surface, logical pixels
     int buffer_w_ = 0, buffer_h_ = 0;
     bool draw_asked_ = false;
+    bool shown_ = false; // a video plays: the surface holds its picture
 };
 
 void placed(GtkWidget *widget) {
@@ -402,14 +404,27 @@ void SurfaceVideo::end_gl() {
     eglBindAPI(gtk_api_);
 }
 
+void SurfaceVideo::shown(bool shown) {
+    shown_ = shown;
+    if (shown) {
+        redraw();
+    } else if (surface_) {
+        wl_surface_attach(surface_, nullptr, 0, 0);
+        wl_surface_commit(surface_);
+    }
+}
+
 void SurfaceVideo::draw() {
-    if (!rendering_ || !begin_gl()) return;
+    if (!shown_ || !rendering_ || !begin_gl()) return;
     int w = 0, h = 0;
     wl_egl_window_get_attached_size(egl_window_, &w, &h);
     if (w != buffer_w_ || h != buffer_h_) {
         wl_egl_window_resize(egl_window_, buffer_w_, buffer_h_, 0, 0);
         wp_viewport_set_destination(viewport_, width_, height_);
     }
+    // From black: libmpv may leave a new buffer as it is (no picture yet).
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
     player_.render(0, buffer_w_, buffer_h_, format_);
     // libmpv leaves alpha as it finds it: made opaque, or the desktop shows
     // nothing where alpha is 0.

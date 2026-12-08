@@ -32,6 +32,10 @@ public:
     virtual GtkWidget *widget() const = 0;
     // redraw asks for the next picture to be drawn (from any thread).
     virtual void redraw() = 0;
+    // shown says a video started or stopped: with none, the picture's own
+    // surface holds nothing (else its last picture, at its last size, would
+    // stick out of a window made smaller).
+    virtual void shown(bool) {}
 };
 
 // wayland_video is the picture's own surface, or nullptr when the display
