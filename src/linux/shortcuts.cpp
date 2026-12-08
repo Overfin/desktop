@@ -19,10 +19,9 @@ namespace overfin::shortcuts {
 
 namespace {
 
-// The icon's size, and the part the logo takes (as Android's adaptive icon:
-// 264 of 432), on the page's colour.
+// The icon's size: the logo fills it (the desktop shows the icon as it is,
+// with no shape cut from it, as Android's launcher does).
 constexpr int kIconSize = 256;
-constexpr double kLogoPart = 264.0 / 432.0;
 
 std::string offered_path() { return files::config_dir() + "/offered.json"; }
 
@@ -68,7 +67,7 @@ std::string exec_arg(const std::string &s) {
     return q;
 }
 
-// write_icon draws the logo centred on the page's colour, as a PNG.
+// write_icon draws the logo centred, on nothing, as a PNG.
 bool write_icon(GdkTexture *logo, const std::string &path) {
     int w = gdk_texture_get_width(logo), h = gdk_texture_get_height(logo);
     if (w <= 0 || h <= 0) return false;
@@ -78,9 +77,7 @@ bool write_icon(GdkTexture *logo, const std::string &path) {
     cairo_surface_t *src = cairo_image_surface_create_for_data(pixels.data(), CAIRO_FORMAT_ARGB32, w, h, stride);
     cairo_surface_t *icon = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, kIconSize, kIconSize);
     cairo_t *cr = cairo_create(icon);
-    cairo_set_source_rgb(cr, 12 / 255.0, 13 / 255.0, 17 / 255.0);
-    cairo_paint(cr);
-    double scale = kIconSize * kLogoPart / std::max(w, h);
+    double scale = static_cast<double>(kIconSize) / std::max(w, h);
     cairo_translate(cr, (kIconSize - w * scale) / 2, (kIconSize - h * scale) / 2);
     cairo_scale(cr, scale, scale);
     cairo_set_source_surface(cr, src, 0, 0);
