@@ -56,6 +56,19 @@ sudo curl -fsSLo /etc/yum.repos.d/overfin.repo https://overfin.github.io/desktop
 sudo dnf install overfin-desktop
 ```
 
+On Fedora the app needs [RPM Fusion](https://rpmfusion.org)'s FFmpeg:
+Fedora's own leaves out HEVC and decodes H.264 slowly on one core, too slow
+for a 4K film. Intel's graphics also need RPM Fusion's video driver to
+decode them; for other graphics, see RPM Fusion's
+[Multimedia](https://rpmfusion.org/Howto/Multimedia) page.
+
+```
+sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm \
+  https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+sudo dnf swap libva-intel-media-driver intel-media-driver --allowerasing
+```
+
 ## Build
 
 With a C and C++ compiler, pkg-config and the development files of GTK 4,
