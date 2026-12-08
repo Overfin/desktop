@@ -7,6 +7,7 @@
 #include <cctype>
 #include <clocale>
 #include <cmath>
+#include <cstdio>
 #include <set>
 #include <vector>
 
@@ -182,6 +183,11 @@ bool Player::start() {
         {"demuxer-max-bytes", "64MiB"},
         {"demuxer-max-back-bytes", "16MiB"},
         {"cache", "yes"},
+        // No waiting for a frame's time in the drawing: it's done on the
+        // window's thread, and a wait there holds up the window (the page,
+        // its controls' fades) and the next frames; the desktop shows each
+        // frame at its next refresh.
+        {"video-timing-offset", "0"},
     };
     for (auto &o : options) mpv_set_option_string(mpv_, o[0], o[1]);
     if (mpv_initialize(mpv_) < 0) {
@@ -189,6 +195,8 @@ bool Player::start() {
         mpv_ = nullptr;
         return false;
     }
+    // libmpv's warnings and errors, on the app's error output.
+    mpv_request_log_messages(mpv_, "warn");
     mpv_observe_property(mpv_, kTimePos, "time-pos", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv_, kDuration, "duration", MPV_FORMAT_DOUBLE);
     mpv_observe_property(mpv_, kPause, "pause", MPV_FORMAT_FLAG);
@@ -231,9 +239,11 @@ void Player::render(int fbo, int width, int height) {
     mpv_render_context_update(render_);
     mpv_opengl_fbo target{fbo, width, height, 0};
     int flip = 1;
+    int block = 0; // as video-timing-offset: no wait on the window's thread
     mpv_render_param params[] = {
         {MPV_RENDER_PARAM_OPENGL_FBO, &target},
         {MPV_RENDER_PARAM_FLIP_Y, &flip},
+        {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block},
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
     mpv_render_context_render(render_, params);
@@ -357,6 +367,17 @@ void Player::stop() {
     if (mpv_ == nullptr) return;
     bool was = loaded_;
     loaded_ = false;
+    // How the picture went, on the app's error output: frames dropped,
+    // shown late, shown at the wrong time.
+    if (was) {
+        int64_t dropped = 0, delayed = 0, mistimed = 0, decoder = 0;
+        mpv_get_property(mpv_, "decoder-frame-drop-count", MPV_FORMAT_INT64, &decoder);
+        mpv_get_property(mpv_, "frame-drop-count", MPV_FORMAT_INT64, &dropped);
+        mpv_get_property(mpv_, "vo-delayed-frame-count", MPV_FORMAT_INT64, &delayed);
+        mpv_get_property(mpv_, "mistimed-frame-count", MPV_FORMAT_INT64, &mistimed);
+        std::fprintf(stderr, "overfin: frames dropped by the decoder %lld, by the output %lld, late %lld, mistimed %lld\n", static_cast<long long>(decoder), static_cast<long long>(dropped),
+                     static_cast<long long>(delayed), static_cast<long long>(mistimed));
+    }
     const char *cmd[] = {"stop", nullptr};
     mpv_command(mpv_, cmd);
     reset_state();
@@ -394,6 +415,11 @@ void Player::process_events() {
 
 void Player::handle(const mpv_event &event) {
     switch (event.event_id) {
+    case MPV_EVENT_LOG_MESSAGE: {
+        auto *m = static_cast<mpv_event_log_message *>(event.data);
+        std::fprintf(stderr, "mpv %s: [%s] %s", m->level, m->prefix, m->text);
+        return;
+    }
     case MPV_EVENT_FILE_LOADED:
         if (!loaded_) return;
         if (!loaded_metadata_) {
@@ -403,6 +429,18 @@ void Player::handle(const mpv_event &event) {
         return;
     case MPV_EVENT_PLAYBACK_RESTART: {
         if (!loaded_) return;
+        // What plays and how, on the app's error output.
+        {
+            auto prop = [this](const char *name) {
+                char *v = mpv_get_property_string(mpv_, name);
+                std::string out = v ? v : "-";
+                mpv_free(v);
+                return out;
+            };
+            std::fprintf(stderr, "overfin: video %s %sx%s %s fps, decoding %s, screen %s Hz, audio %s\n", prop("current-tracks/video/codec").c_str(),
+                         prop("video-params/w").c_str(), prop("video-params/h").c_str(), prop("container-fps").c_str(),
+                         prop("hwdec-current").c_str(), prop("display-fps").c_str(), prop("current-tracks/audio/codec").c_str());
+        }
         bool was_seeking = seeking_;
         seeking_ = false;
         ready_ = true;
