@@ -119,15 +119,22 @@ GtkWidget *button(const std::string &text, std::initializer_list<const char *> c
     return b;
 }
 
+// A logo 44 px across, scaled to fit, as Android's (a picture would show at
+// the logo's own size, whatever size it's asked for): Overfin's until a
+// server's own replaces it.
+GtkWidget *logo_image() {
+    GtkWidget *logo = gtk_image_new_from_paintable(GDK_PAINTABLE(brand::overfin_logo()));
+    gtk_image_set_pixel_size(GTK_IMAGE(logo), 44);
+    return logo;
+}
+
 // Overfin's banner: its logo and its name, as on the site. On top of the
 // servers screen and the add-a-server screen.
 GtkWidget *banner() {
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_bottom(box, 32);
-    GtkWidget *logo = gtk_picture_new_for_paintable(GDK_PAINTABLE(brand::overfin_logo()));
-    gtk_picture_set_content_fit(GTK_PICTURE(logo), GTK_CONTENT_FIT_CONTAIN);
-    gtk_widget_set_size_request(logo, 44, 44);
+    GtkWidget *logo = logo_image();
     gtk_widget_set_valign(logo, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(box), logo);
     GtkWidget *name = label(text(Text::AppName), "banner-name");
@@ -245,9 +252,7 @@ void Screens::add_row(const std::string &origin, const std::string &name) {
     gtk_widget_add_css_class(open, "quiet");
     gtk_widget_add_css_class(open, "open");
     GtkWidget *line = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
-    GtkWidget *logo = gtk_picture_new_for_paintable(GDK_PAINTABLE(brand::overfin_logo()));
-    gtk_picture_set_content_fit(GTK_PICTURE(logo), GTK_CONTENT_FIT_CONTAIN);
-    gtk_widget_set_size_request(logo, 44, 44);
+    GtkWidget *logo = logo_image();
     gtk_widget_set_valign(logo, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(line), logo);
     GtkWidget *texts = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -273,7 +278,7 @@ void Screens::add_row(const std::string &origin, const std::string &name) {
     // A server with its own branding shows its logo; another, Overfin's.
     g_object_ref(logo);
     brand::logo(origin, [logo](GdkTexture *t) {
-        if (t && gtk_widget_get_parent(logo)) gtk_picture_set_paintable(GTK_PICTURE(logo), GDK_PAINTABLE(t));
+        if (t && gtk_widget_get_parent(logo)) gtk_image_set_from_paintable(GTK_IMAGE(logo), GDK_PAINTABLE(t));
         g_object_unref(logo);
     });
 
