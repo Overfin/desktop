@@ -3,7 +3,9 @@
 #   packaging/build-deb.sh VERSION SUFFIX OUT
 # SUFFIX names the release (deb13, ubuntu24.04): one package per release.
 set -eu
-version=$1 suffix=$2 out=$3
+version=$1 suffix=$2
+mkdir -p "$3"
+out=$(cd "$3" && pwd)
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q --no-install-recommends build-essential devscripts equivs
