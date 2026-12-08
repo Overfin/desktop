@@ -381,8 +381,8 @@ void Player::stop() {
     if (mpv_ == nullptr) return;
     bool was = loaded_;
     loaded_ = false;
-    // How the picture went, on the app's error output: its colours and how
-    // they were shown, frames dropped, shown late, shown at the wrong time.
+    // How the picture went, on the app's error output: its colours, frames
+    // dropped, shown late, shown at the wrong time.
     if (was) {
         auto prop = [this](const char *name) {
             char *v = mpv_get_property_string(mpv_, name);
@@ -390,9 +390,8 @@ void Player::stop() {
             mpv_free(v);
             return out;
         };
-        std::fprintf(stderr, "overfin: colours %s %s (peak %s nits), shown as %s %s (peak %s nits)\n", prop("video-params/gamma").c_str(),
-                     prop("video-params/primaries").c_str(), prop("video-params/max-luma").c_str(), prop("video-target-params/gamma").c_str(),
-                     prop("video-target-params/primaries").c_str(), prop("video-target-params/max-luma").c_str());
+        std::fprintf(stderr, "overfin: colours %s %s (peak %s nits)\n", prop("video-params/gamma").c_str(),
+                     prop("video-params/primaries").c_str(), prop("video-params/max-luma").c_str());
         int64_t dropped = 0, delayed = 0, mistimed = 0, decoder = 0;
         mpv_get_property(mpv_, "decoder-frame-drop-count", MPV_FORMAT_INT64, &decoder);
         mpv_get_property(mpv_, "frame-drop-count", MPV_FORMAT_INT64, &dropped);
