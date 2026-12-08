@@ -1,0 +1,25 @@
+Source: overfin-desktop
+Section: video
+Priority: optional
+Maintainer: The Overfin contributors <contact@overfin.org>
+Build-Depends: debhelper-compat (= 13),
+               g++,
+               pkgconf,
+               libgtk-4-dev,
+               libwebkitgtk-6.0-dev,
+               libsoup-3.0-dev,
+               libmpv-dev,
+               libepoxy-dev,
+               libegl-dev,
+               libx11-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/Overfin/desktop
+Rules-Requires-Root: no
+
+Package: overfin-desktop
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: Overfin's app for the desktop
+ Asks for an Overfin server's address, checks that it's an Overfin server,
+ then shows that server's own site, the video played by the app (libmpv)
+ under the page.

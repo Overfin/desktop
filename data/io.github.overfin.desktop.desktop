@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Overfin
+Comment=Your Overfin servers' films and series
+Comment[fr]=Les films et séries de vos serveurs Overfin
+Exec=overfin-desktop
+Icon=io.github.overfin.desktop
+Terminal=false
+Categories=AudioVideo;Video;Player;
+Keywords=films;movies;series;video;streaming;
+StartupNotify=true
+StartupWMClass=io.github.overfin.desktop

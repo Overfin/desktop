@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.overfin.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Overfin</name>
+  <summary>Your Overfin servers' films and series</summary>
+  <summary xml:lang="fr">Les films et séries de vos serveurs Overfin</summary>
+  <description>
+    <p>
+      The Overfin app for the desktop. It asks for a server's address, checks
+      that it's an Overfin server, then shows that server's own site, with
+      the video played by the app.
+    </p>
+    <p xml:lang="fr">
+      L'application Overfin pour l'ordinateur. Elle demande l'adresse d'un
+      serveur, vérifie que c'est un serveur Overfin, puis affiche le site de
+      ce serveur, la vidéo jouée par l'application.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.overfin.desktop.desktop</launchable>
+  <url type="homepage">https://overfin.org</url>
+  <url type="vcs-browser">https://github.com/Overfin/desktop</url>
+  <developer id="org.overfin">
+    <name>The Overfin contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-07"/>
+  </releases>
+</component>

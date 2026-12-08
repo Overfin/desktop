@@ -1,0 +1,113 @@
+# A tag vX.Y.Z: the packages for each release, signed, on the GitHub
+# release and in the apt and dnf repositories (GitHub Pages).
+#
+# The signing subkey lives in the protected "release" environment:
+# GPG_SIGNING_KEY (gpg --armor --export-secret-subkeys KEYID!) and, when
+# it has one, GPG_PASSPHRASE.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - { image: 'debian:trixie', suffix: deb13, suite: trixie }
+          - { image: 'ubuntu:24.04', suffix: ubuntu24.04, suite: noble }
+          - { image: 'ubuntu:26.04', suffix: ubuntu26.04, suite: resolute }
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package
+        run: sh packaging/build-deb.sh "${GITHUB_REF_NAME#v}" ${{ matrix.suffix }} "out/${{ matrix.suite }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.suite }}
+          path: out/
+          if-no-files-found: error
+
+  rpm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        fedora: ['44', '45']
+    container: registry.fedoraproject.org/fedora:${{ matrix.fedora }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package
+        run: sh packaging/build-rpm.sh "${GITHUB_REF_NAME#v}" "out/fedora-${{ matrix.fedora }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-fedora-${{ matrix.fedora }}
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: [deb, rpm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends apt-utils rpm createrepo-c gnupg
+      - name: Signing key
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_SIGNING_KEY" | gpg --batch --import
+          if [ -n "$GPG_PASSPHRASE" ]; then
+            printf '%s' "$GPG_PASSPHRASE" > "$GNUPGHOME/passphrase"
+            printf 'pinentry-mode loopback\npassphrase-file %s\n' "$GNUPGHOME/passphrase" > "$GNUPGHOME/gpg.conf"
+          fi
+          echo "batch" >> "$GNUPGHOME/gpg.conf"
+          key=$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "ssb" { print $5; exit }')
+          [ -n "$key" ] || { echo "no signing subkey"; exit 1; }
+          echo "KEY=$key" >> "$GITHUB_ENV"
+      - name: Repositories
+        run: sh packaging/repos.sh packages site
+      - name: Release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Overfin for desktop ${GITHUB_REF_NAME#v}" \
+            --notes "Packages for Debian 13, Ubuntu 24.04 and 26.04, Fedora 44 and 45 (x86-64). Install from the repositories: see the README." \
+            site/apt/pool/main/*/*.deb site/rpm/*/x86_64/*.rpm
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

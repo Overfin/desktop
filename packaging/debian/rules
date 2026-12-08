@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+# The app builds with nob (nob.c); dpkg's flags pass through the environment.
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+DPKG_EXPORT_BUILDFLAGS = 1
+include /usr/share/dpkg/buildflags.mk
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	cc -o nob nob.c
+	./nob
+	./nob test
+
+override_dh_auto_install:
+	./nob install debian/overfin-desktop
+
+override_dh_auto_clean:
+	rm -rf build nob nob.old

@@ -1,0 +1,31 @@
+# Each push and pull request: the build, the core's tests and the smoke test.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            g++ pkgconf libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libmpv-dev \
+            libepoxy-dev libegl-dev libx11-dev xvfb xauth dbus ffmpeg openbox \
+            desktop-file-utils appstream
+      - name: Build
+        run: cc -o nob nob.c && ./nob
+      - name: Tests
+        run: ./nob test
+      - name: Smoke test
+        run: ./nob smoke
+      - name: Launcher and metainfo
+        run: |
+          desktop-file-validate data/io.github.overfin.desktop.desktop
+          appstreamcli validate --no-net data/io.github.overfin.desktop.metainfo.xml
