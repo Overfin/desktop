@@ -95,7 +95,7 @@ Site::Site(Window &window) : window_(window) {
     if (!player_->start()) g_warning("overfin: libmpv's player didn't start");
     // The picture's area is there from the start, under the page: libmpv
     // finds where to draw before a video starts.
-    video_ = std::make_unique<Video>(*player_);
+    video_ = Video::make(*player_);
     gtk_overlay_set_child(GTK_OVERLAY(overlay_), video_->widget());
 }
 
@@ -259,9 +259,14 @@ void Site::load_video(const std::string &url, bool autoplay, long long start_ms)
 }
 
 // While a video plays, the page is see-through where the site leaves it so
-// (its player page) and the picture shows under it; around it, black.
+// (its player page) and the picture shows under it; around it, black. The
+// window too: the picture may lie under it (its own surface, video.h).
 void Site::video_shown(bool shown) {
     if (view_) webkit_web_view_set_background_color(view_, shown ? &kClear : &kPage);
+    if (GtkRoot *root = gtk_widget_get_root(overlay_)) {
+        if (shown) gtk_widget_add_css_class(GTK_WIDGET(root), "video-under");
+        else gtk_widget_remove_css_class(GTK_WIDGET(root), "video-under");
+    }
 }
 
 // A site with the marker leaves the top of its header empty for the

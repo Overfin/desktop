@@ -17,7 +17,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
             g++ pkgconf libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libmpv-dev \
-            libepoxy-dev libegl-dev libx11-dev xvfb xauth dbus ffmpeg openbox \
+            libepoxy-dev libegl-dev libx11-dev libwayland-dev wayland-protocols xvfb xauth dbus ffmpeg openbox \
             desktop-file-utils appstream
       - name: Build
         run: cc -o nob nob.c && ./nob

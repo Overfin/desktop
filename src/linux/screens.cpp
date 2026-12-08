@@ -17,6 +17,7 @@ namespace {
 // styles.xml and drawables: the page, panels, borders, the accent.
 constexpr const char *kStyle = R"CSS(
 window.overfin, window.overfin > * { background: #0C0D11; color: #ECECF0; }
+window.overfin.video-under, window.overfin.video-under > * { background: transparent; }
 .overfin .screen { background: #0C0D11; }
 .overfin .column { padding: 72px 20px 24px 20px; }
 .overfin .banner-name { font-size: 30px; font-weight: bold; letter-spacing: 0.01em; color: #ECECF0; }

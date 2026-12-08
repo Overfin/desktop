@@ -11,7 +11,9 @@ Build-Depends: debhelper-compat (= 13),
                libmpv-dev,
                libepoxy-dev,
                libegl-dev,
-               libx11-dev
+               libx11-dev,
+               libwayland-dev,
+               wayland-protocols
 Standards-Version: 4.7.0
 Homepage: https://github.com/Overfin/desktop
 Rules-Requires-Root: no

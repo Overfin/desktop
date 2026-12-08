@@ -38,12 +38,21 @@ static const char *linux_sources[] = {
     "src/linux/site.cpp",
     "src/linux/controls.cpp",
     "src/linux/video.cpp",
+    "src/linux/video_wayland.cpp",
     "src/linux/mpris.cpp",
     "src/linux/shortcuts.cpp",
 };
 
 static const char *core_packages[] = {"mpv"};
-static const char *linux_packages[] = {"gtk4", "gtk4-wayland", "gtk4-x11", "webkitgtk-6.0", "libsoup-3.0", "mpv", "epoxy", "egl", "x11"};
+static const char *linux_packages[] = {"gtk4", "gtk4-wayland", "gtk4-x11", "webkitgtk-6.0", "libsoup-3.0", "mpv", "epoxy", "egl", "x11",
+                                       "wayland-client", "wayland-egl"};
+
+// The Wayland protocols the video's own surface speaks (video_wayland.cpp),
+// generated from wayland-protocols' files: without colour management (older
+// releases), the video stays in the window's OpenGL area.
+#define GEN BUILD "/gen"
+static const char *protocols[] = {"stable/viewporter/viewporter.xml", "staging/color-management/color-management-v1.xml"};
+static File_Paths protocol_objects = {0};
 
 static const char *cxx(void) {
     const char *c = getenv("CXX");
@@ -127,6 +136,7 @@ static bool link_program(const char *program, const char **sources, size_t count
     File_Paths objects = {0};
     for (size_t i = 0; i < ARRAY_LEN(core_sources); i++) da_append(&objects, object_of(core_sources[i]));
     for (size_t i = 0; i < count; i++) da_append(&objects, object_of(sources[i]));
+    for (size_t i = 0; i < protocol_objects.count; i++) da_append(&objects, protocol_objects.items[i]);
     if (!needs_rebuild(program, objects.items, objects.count)) return true;
     Cmd cmd = {0};
     cmd_append(&cmd, cxx(), "-o", program);
@@ -136,12 +146,70 @@ static bool link_program(const char *program, const char **sources, size_t count
     return cmd_run(&cmd);
 }
 
+// pkg_variable is one of a package's variables, or NULL.
+static const char *pkg_variable(const char *package, const char *variable) {
+    Cmd pc = {0};
+    cmd_append(&pc, "pkg-config", temp_sprintf("--variable=%s", variable), package);
+    const char *out = temp_sprintf("%s/pkg-config.txt", BUILD);
+    if (!cmd_run(&pc, .stdout_path = out)) return NULL;
+    String_Builder sb = {0};
+    if (!read_entire_file(out, &sb)) return NULL;
+    while (sb.count > 0 && (sb.items[sb.count - 1] == '\n' || sb.items[sb.count - 1] == ' ')) sb.count--;
+    sb_append_null(&sb);
+    return sb.count > 1 ? sb.items : NULL;
+}
+
+// generate_protocols writes and compiles the protocols' code, and says so to
+// the Linux layer's sources (OVERFIN_COLOR_MANAGEMENT); nothing when
+// wayland-protocols has no colour management.
+static bool generate_protocols(Cmd *linux_flags) {
+    const char *dir = pkg_variable("wayland-protocols", "pkgdatadir");
+    const char *scanner = pkg_variable("wayland-scanner", "wayland_scanner");
+    if (dir == NULL || scanner == NULL) return true;
+    for (size_t i = 0; i < ARRAY_LEN(protocols); i++) {
+        if (!file_exists(temp_sprintf("%s/%s", dir, protocols[i]))) {
+            nob_log(INFO, "no %s: the video stays in the window's OpenGL area", protocols[i]);
+            return true;
+        }
+    }
+    if (!mkdir_if_not_exists(GEN)) return false;
+    for (size_t i = 0; i < ARRAY_LEN(protocols); i++) {
+        const char *xml = temp_sprintf("%s/%s", dir, protocols[i]);
+        const char *base = strrchr(protocols[i], '/') + 1;
+        const char *name = temp_sprintf("%.*s", (int)(strlen(base) - 4), base);
+        const char *header = temp_sprintf("%s/%s-client-protocol.h", GEN, name);
+        const char *code = temp_sprintf("%s/%s-protocol.c", GEN, name);
+        const char *object = temp_sprintf("%s/%s-protocol.o", OBJ, name);
+        Cmd cmd = {0};
+        if (needs_rebuild1(header, xml)) {
+            cmd_append(&cmd, scanner, "client-header", xml, header);
+            if (!cmd_run(&cmd)) return false;
+        }
+        if (needs_rebuild1(code, xml)) {
+            cmd_append(&cmd, scanner, "private-code", xml, code);
+            if (!cmd_run(&cmd)) return false;
+        }
+        if (needs_rebuild1(object, code)) {
+            const char *cc = getenv("CC");
+            cmd_append(&cmd, cc && *cc ? cc : "cc", "-O2", "-g", "-fPIC");
+            env_words(&cmd, "CPPFLAGS");
+            env_words(&cmd, "CFLAGS");
+            cmd_append(&cmd, "-c", code, "-o", object);
+            if (!cmd_run(&cmd)) return false;
+        }
+        da_append(&protocol_objects, object);
+    }
+    cmd_append(linux_flags, "-I" GEN, "-DOVERFIN_COLOR_MANAGEMENT");
+    return true;
+}
+
 static bool build_app(void) {
     if (!mkdir_if_not_exists(BUILD) || !mkdir_if_not_exists(OBJ)) return false;
     Cmd core_flags = {0}, linux_flags = {0}, libs = {0};
     if (!pkg_config(&core_flags, "--cflags", core_packages, ARRAY_LEN(core_packages))) return false;
     if (!pkg_config(&linux_flags, "--cflags", linux_packages, ARRAY_LEN(linux_packages))) return false;
     if (!pkg_config(&libs, "--libs", linux_packages, ARRAY_LEN(linux_packages))) return false;
+    if (!generate_protocols(&linux_flags)) return false;
     Procs procs = {0};
     if (!build_core_objects(&core_flags, &procs)) return false;
     for (size_t i = 0; i < ARRAY_LEN(linux_sources); i++) {

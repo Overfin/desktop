@@ -77,9 +77,17 @@ public:
     // is current; display_type/display: the window system's display for
     // hardware decoding (MPV_RENDER_PARAM_WL_DISPLAY, …X11_DISPLAY, or 0).
     bool init_render(void *(*get_proc_address)(void *ctx, const char *name), void *ctx, int display_type, void *display);
-    // render draws the current picture into the framebuffer, width × height pixels.
-    void render(int fbo, int width, int height);
+    // render draws the current picture into the framebuffer, width × height
+    // pixels; internal_format: the framebuffer's (GL_RGB10_A2…), 0 unknown.
+    void render(int fbo, int width, int height, int internal_format = 0);
     void free_render();
+
+    // What the screen shows, as the picture's own surface learns it: SDR
+    // (libmpv maps HDR videos onto it, as without that surface), or HDR up to
+    // peak_nits for a video's white at 203 nits (BT.2100 PQ: libmpv maps a
+    // brighter video down to that peak, and an SDR one's white to 203).
+    void output_sdr();
+    void output_hdr(double peak_nits);
 
     // What the page asks (the bridge).
     void load(const std::string &url, bool autoplay, long long start_ms, const std::string &cookie);

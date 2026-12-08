@@ -12,6 +12,12 @@ It's made to be light: the system's own web engine shows the site
 drawn under the page, which leaves its player see-through. Linux comes first;
 Windows (WebView2) later.
 
+HDR videos play as they are, without the server converting them. On a
+Wayland desktop that manages colours and shows HDR (KDE Plasma with HDR on,
+for one), the video has its own surface under the window and reaches the
+screen in HDR, up to the brightest the screen shows above its white.
+Elsewhere the player maps HDR onto the screen itself, in SDR.
+
 It can hold several servers, each with its own account. With none yet, the
 app opens on adding one; otherwise on its list of servers, to open, add or
 remove one. Removing a server erases its sign-in and site data from the
@@ -72,7 +78,8 @@ sudo dnf swap libva-intel-media-driver intel-media-driver --allowerasing
 ## Build
 
 With a C and C++ compiler, pkg-config and the development files of GTK 4,
-WebKitGTK 6.0, libsoup 3, libmpv, libepoxy, EGL and X11:
+WebKitGTK 6.0, libsoup 3, libmpv, libepoxy, EGL, X11 and Wayland (with
+wayland-protocols; HDR needs one that has colour management):
 
 ```
 cc -o nob nob.c

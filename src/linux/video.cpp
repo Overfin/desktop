@@ -15,9 +15,23 @@ namespace {
 
 void *proc_address(void *, const char *name) { return reinterpret_cast<void *>(eglGetProcAddress(name)); }
 
-} // namespace
+// The window's OpenGL area (X11, older Wayland desktops): SDR only.
+class AreaVideo final : public Video {
+public:
+    explicit AreaVideo(Player &player);
+    GtkWidget *widget() const override { return area_; }
+    void redraw() override;
 
-Video::Video(Player &player) : player_(player) {
+private:
+    static void on_realize(GtkGLArea *, gpointer self);
+    static void on_unrealize(GtkGLArea *, gpointer self);
+    static gboolean on_render(GtkGLArea *, GdkGLContext *, gpointer self);
+
+    Player &player_;
+    GtkWidget *area_ = nullptr;
+};
+
+AreaVideo::AreaVideo(Player &player) : player_(player) {
     area_ = gtk_gl_area_new();
     gtk_widget_add_css_class(area_, "video");
     gtk_gl_area_set_auto_render(GTK_GL_AREA(area_), FALSE);
@@ -32,8 +46,8 @@ Video::Video(Player &player) : player_(player) {
     g_signal_connect(area_, "render", G_CALLBACK(on_render), this);
 }
 
-void Video::on_realize(GtkGLArea *area, gpointer self) {
-    auto *v = static_cast<Video *>(self);
+void AreaVideo::on_realize(GtkGLArea *area, gpointer self) {
+    auto *v = static_cast<AreaVideo *>(self);
     gtk_gl_area_make_current(area);
     if (gtk_gl_area_get_error(area) != nullptr) return;
     GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(area));
@@ -49,13 +63,13 @@ void Video::on_realize(GtkGLArea *area, gpointer self) {
     if (!v->player_.init_render(proc_address, nullptr, type, native)) g_warning("overfin: the player can't draw (libmpv's OpenGL)");
 }
 
-void Video::on_unrealize(GtkGLArea *area, gpointer self) {
+void AreaVideo::on_unrealize(GtkGLArea *area, gpointer self) {
     gtk_gl_area_make_current(area);
-    static_cast<Video *>(self)->player_.free_render();
+    static_cast<AreaVideo *>(self)->player_.free_render();
 }
 
-gboolean Video::on_render(GtkGLArea *area, GdkGLContext *, gpointer self) {
-    auto *v = static_cast<Video *>(self);
+gboolean AreaVideo::on_render(GtkGLArea *area, GdkGLContext *, gpointer self) {
+    auto *v = static_cast<AreaVideo *>(self);
     GLint fbo = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
     int scale = gtk_widget_get_scale_factor(GTK_WIDGET(area));
@@ -65,13 +79,20 @@ gboolean Video::on_render(GtkGLArea *area, GdkGLContext *, gpointer self) {
     return TRUE;
 }
 
-void Video::redraw() {
+void AreaVideo::redraw() {
     // From libmpv's thread: the main thread draws.
     g_object_ref(area_);
     g_idle_add_full(G_PRIORITY_HIGH_IDLE, [](gpointer area) -> gboolean {
         if (gtk_widget_get_realized(GTK_WIDGET(area))) gtk_gl_area_queue_render(GTK_GL_AREA(area));
         return G_SOURCE_REMOVE;
     }, area_, g_object_unref);
+}
+
+} // namespace
+
+std::unique_ptr<Video> Video::make(Player &player) {
+    if (auto own = wayland_video(player)) return own;
+    return std::make_unique<AreaVideo>(player);
 }
 
 } // namespace overfin::gtk

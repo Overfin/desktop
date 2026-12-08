@@ -20,6 +20,10 @@ BuildRequires:  pkgconfig(mpv)
 BuildRequires:  pkgconfig(epoxy)
 BuildRequires:  pkgconfig(egl)
 BuildRequires:  pkgconfig(x11)
+BuildRequires:  pkgconfig(wayland-client)
+BuildRequires:  pkgconfig(wayland-egl)
+BuildRequires:  pkgconfig(wayland-protocols)
+BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
 

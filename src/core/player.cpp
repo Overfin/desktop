@@ -234,10 +234,10 @@ bool Player::init_render(void *(*get_proc_address)(void *ctx, const char *name),
     return true;
 }
 
-void Player::render(int fbo, int width, int height) {
+void Player::render(int fbo, int width, int height, int internal_format) {
     if (render_ == nullptr) return;
     mpv_render_context_update(render_);
-    mpv_opengl_fbo target{fbo, width, height, 0};
+    mpv_opengl_fbo target{fbo, width, height, internal_format};
     int flip = 1;
     int block = 0; // as video-timing-offset: no wait on the window's thread
     mpv_render_param params[] = {
@@ -247,6 +247,20 @@ void Player::render(int fbo, int width, int height) {
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
     mpv_render_context_render(render_, params);
+}
+
+void Player::output_sdr() {
+    if (mpv_ == nullptr) return;
+    for (const char *name : {"target-trc", "target-prim", "target-peak"}) mpv_set_property_string(mpv_, name, "auto");
+}
+
+void Player::output_hdr(double peak_nits) {
+    if (mpv_ == nullptr) return;
+    char peak[32];
+    std::snprintf(peak, sizeof peak, "%.0f", std::clamp(peak_nits, 10.0, 10000.0));
+    mpv_set_property_string(mpv_, "target-trc", "pq");
+    mpv_set_property_string(mpv_, "target-prim", "bt.2020");
+    mpv_set_property_string(mpv_, "target-peak", peak);
 }
 
 void Player::free_render() {
@@ -367,9 +381,18 @@ void Player::stop() {
     if (mpv_ == nullptr) return;
     bool was = loaded_;
     loaded_ = false;
-    // How the picture went, on the app's error output: frames dropped,
-    // shown late, shown at the wrong time.
+    // How the picture went, on the app's error output: its colours and how
+    // they were shown, frames dropped, shown late, shown at the wrong time.
     if (was) {
+        auto prop = [this](const char *name) {
+            char *v = mpv_get_property_string(mpv_, name);
+            std::string out = v ? v : "-";
+            mpv_free(v);
+            return out;
+        };
+        std::fprintf(stderr, "overfin: colours %s %s (peak %s nits), shown as %s %s (peak %s nits)\n", prop("video-params/gamma").c_str(),
+                     prop("video-params/primaries").c_str(), prop("video-params/max-luma").c_str(), prop("video-target-params/gamma").c_str(),
+                     prop("video-target-params/primaries").c_str(), prop("video-target-params/max-luma").c_str());
         int64_t dropped = 0, delayed = 0, mistimed = 0, decoder = 0;
         mpv_get_property(mpv_, "decoder-frame-drop-count", MPV_FORMAT_INT64, &decoder);
         mpv_get_property(mpv_, "frame-drop-count", MPV_FORMAT_INT64, &dropped);
