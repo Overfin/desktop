@@ -19,11 +19,12 @@ namespace overfin::gtk {
 class Window;
 class Screens;
 class Site;
-class Titlebar;
+class Controls;
 class Mpris;
 
-// The title bar's height, which sites that make room for it are told.
-inline constexpr int kTitlebarHeight = 40;
+// The controls' height (controls.h): sites that make room for them in their
+// header are told it.
+inline constexpr int kControlsHeight = 40;
 
 // The app's id, and its launcher's.
 inline constexpr const char *kAppId = "io.github.overfin.desktop";
@@ -113,7 +114,7 @@ public:
     Site *site() const { return site_.get(); }
     // Gone with the window: answers that come after are dropped.
     std::weak_ptr<bool> alive() const { return alive_; }
-    Titlebar *titlebar() const { return titlebar_.get(); }
+    Controls *controls() const { return controls_.get(); }
 
 private:
     enum class Page { Servers, Connect, Licenses, Site };
@@ -123,6 +124,7 @@ private:
     WindowState current_state() const;
     static gboolean on_close(GtkWindow *, gpointer self);
     static void on_fullscreened(GObject *, GParamSpec *, gpointer self);
+    static void on_maximized(GObject *, GParamSpec *, gpointer self);
 
     App &app_;
     std::string server_;
@@ -132,7 +134,7 @@ private:
     GtkWidget *modal_ = nullptr;
     std::unique_ptr<Screens> screens_;
     std::unique_ptr<Site> site_;
-    std::unique_ptr<Titlebar> titlebar_;
+    std::unique_ptr<Controls> controls_;
     Page page_ = Page::Servers;
     // The screens gone through, for back (the site counts as one).
     std::vector<Page> history_;

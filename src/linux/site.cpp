@@ -9,7 +9,7 @@
 #include "brand.h"
 #include "files.h"
 #include "mpris.h"
-#include "titlebar.h"
+#include "controls.h"
 #include "video.h"
 
 namespace overfin::gtk {
@@ -128,8 +128,12 @@ void Site::make_view(const std::string &origin) {
                                                            WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, allow, nullptr);
     webkit_user_content_manager_add_script(content_, user_script);
     webkit_user_script_unref(user_script);
-    allowed_ = pattern;
-    titlebar_height();
+    // Room for the app's controls in the header of a site that makes it.
+    std::string style = titlebar_style(kControlsHeight);
+    WebKitUserStyleSheet *sheet = webkit_user_style_sheet_new(style.c_str(), WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+                                                              WEBKIT_USER_STYLE_LEVEL_USER, allow, nullptr);
+    webkit_user_content_manager_add_style_sheet(content_, sheet);
+    webkit_user_style_sheet_unref(sheet);
     webkit_user_content_manager_register_script_message_handler(content_, kBridgeName, nullptr);
     g_signal_connect(content_, (std::string("script-message-received::") + kBridgeName).c_str(), G_CALLBACK(on_message), this);
 
@@ -153,8 +157,8 @@ void Site::make_view(const std::string &origin) {
     g_signal_connect(view_, "web-process-terminated", G_CALLBACK(on_terminated), this);
     g_signal_connect(view_, "notify::uri", G_CALLBACK(on_uri), this);
     gtk_overlay_add_overlay(GTK_OVERLAY(overlay_), GTK_WIDGET(view_));
-    // Until the page says it makes room for the bar, it starts below it.
-    set_titlebar(false);
+    // Until the page says it has the marker.
+    set_marked(false);
 
     // The window's title: the site's brand name.
     brand_name_ = text(Text::AppName);
@@ -213,24 +217,7 @@ bool Site::on_player() const {
     return url && starts_with(url->path, "/play/");
 }
 
-void Site::fullscreen_changed(bool on) {
-    titlebar_height();
-    set_titlebar(opted_in_);
-    run(fullscreen_script(on));
-}
-
-// The site's header makes room for the bar's height: none in full screen,
-// where there's no bar.
-void Site::titlebar_height() {
-    if (content_ == nullptr) return;
-    webkit_user_content_manager_remove_all_style_sheets(content_);
-    const char *allow[] = {allowed_.c_str(), nullptr};
-    std::string style = titlebar_style(window_.fullscreen() ? 0 : kTitlebarHeight);
-    WebKitUserStyleSheet *sheet = webkit_user_style_sheet_new(style.c_str(), WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
-                                                              WEBKIT_USER_STYLE_LEVEL_USER, allow, nullptr);
-    webkit_user_content_manager_add_style_sheet(content_, sheet);
-    webkit_user_style_sheet_unref(sheet);
-}
+void Site::fullscreen_changed(bool on) { run(fullscreen_script(on)); }
 
 void Site::command(const std::string &what, long long ms) { player_->command(what, ms); }
 
@@ -277,12 +264,12 @@ void Site::video_shown(bool shown) {
     if (view_) webkit_web_view_set_background_color(view_, shown ? &kClear : &kPage);
 }
 
-void Site::set_titlebar(bool opted_in) {
-    opted_in_ = opted_in;
-    Titlebar *bar = window_.titlebar();
-    if (bar) bar->set_solid(!opted_in);
-    // A site that doesn't make room starts below the bar; in full screen there's none.
-    if (view_) gtk_widget_set_margin_top(GTK_WIDGET(view_), opted_in || window_.fullscreen() ? 0 : kTitlebarHeight);
+// A site with the marker leaves the top of its header empty for the
+// controls: there, the space between them moves the window. Another site
+// keeps its clicks.
+void Site::set_marked(bool marked) {
+    marked_ = marked;
+    if (Controls *c = window_.controls()) c->set_draggable(marked);
 }
 
 void Site::receive(const std::string &message) {
@@ -301,11 +288,11 @@ void Site::receive(const std::string &message) {
     hooks.metadata = [this](const std::string &json) { player_->metadata(json); };
     hooks.controls = [this](bool shown) {
         controls_shown_ = shown;
-        if (Titlebar *bar = window_.titlebar()) bar->set_shown(shown || !on_player());
+        if (Controls *c = window_.controls()) c->set_shown(shown || !on_player());
     };
     hooks.fullscreen = [this](bool on) { window_.set_fullscreen(on); };
     hooks.back = [this] { window_.back(); };
-    hooks.titlebar = [this](bool opted_in) { set_titlebar(opted_in); };
+    hooks.titlebar = [this](bool marked) { set_marked(marked); };
     overfin::receive(message, hooks);
 }
 
@@ -318,9 +305,9 @@ void Site::smoke_log(const char *what, const std::string &line) {
 
 void Site::uri_changed() {
     bool player = on_player();
-    // The bar comes and goes with the player's controls, there only.
+    // The app's controls come and go with the player's, there only.
     if (!player) controls_shown_ = true;
-    if (Titlebar *bar = window_.titlebar()) bar->set_shown(controls_shown_ || !player);
+    if (Controls *c = window_.controls()) c->set_shown(controls_shown_ || !player);
     // On the player page, the screen stays on.
     if (player && !inhibit_) {
         inhibit_ = gtk_application_inhibit(window_.app().gapp(), window_.gtk(),

@@ -26,6 +26,9 @@ enum class Text {
     Back,
     Menu,
     FullScreen,
+    Minimize,
+    Maximize,
+    Close,
     OfferIcon, // %s: the server's name
     Add,
     LicensesIntro,

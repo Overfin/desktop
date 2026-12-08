@@ -59,8 +59,7 @@ private:
     void run(const std::string &script);
     void load_video(const std::string &url, bool autoplay, long long start_ms);
     void video_shown(bool shown);
-    void set_titlebar(bool opted_in);
-    void titlebar_height();
+    void set_marked(bool marked);
     void uri_changed();
 
     static gboolean on_decide_policy(WebKitWebView *, WebKitPolicyDecision *, WebKitPolicyDecisionType, gpointer self);
@@ -77,13 +76,12 @@ private:
     std::shared_ptr<Player> player_;
     std::unique_ptr<Video> video_;
     std::string origin_;
-    std::string allowed_; // the server's pages, as WebKit's patterns say it
     std::string brand_name_;
     // Whether a redirect took the view off the server: a sign-in at an
     // outside identity provider, which stays here until it comes back.
     bool away_ = false;
     // The site's marker: its header makes room for the title bar.
-    bool opted_in_ = false;
+    bool marked_ = false;
     bool controls_shown_ = true;
     // The idle inhibition while on the player page (0: none).
     unsigned inhibit_ = 0;

@@ -23,11 +23,14 @@ Addresses must use https, but for a private network's address written as
 such (as `192.168.1.10`, a server's gateway on its LAN), which may be plain
 http: the same rules as Overfin for Android.
 
-The window has its own title bar: back, a menu (the servers, full screen) and the window's
-buttons. A site that makes room for it in its header
-(`<meta name="overfin-titlebar">`, the bar's height in the CSS variable
-`--overfin-titlebar-height`) gets it over its header; another site starts
-below it. F11 is full screen, Esc leaves it; back is also the mouse's back button, Alt+Left,
+The window has no title bar: the site goes up to the window's edge, and the
+app's controls float over its top: back, a menu (the servers, full screen)
+and the window's buttons. A site that makes room for them in its header
+(`<meta name="overfin-titlebar">`, the room's height in the CSS variable
+`--overfin-titlebar-height`) has them over that room, whose empty space moves
+the window; over another site they float over its page. They stay in full
+screen, and come and go with the player's controls. F11 is full screen, Esc
+leaves it; back is also the mouse's back button, Alt+Left,
 and Backspace outside a text field. The window remembers its size, its place
 (on X11; Wayland places windows itself) and full screen.
 

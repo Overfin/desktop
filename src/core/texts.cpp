@@ -36,6 +36,9 @@ Pair pair(Text t) {
     case Text::Licenses: return {"Licenses", "Licences"};
     case Text::Back: return {"Back", "Retour"};
     case Text::Menu: return {"Menu", "Menu"};
+    case Text::Minimize: return {"Minimise", "Réduire"};
+    case Text::Maximize: return {"Maximise", "Agrandir"};
+    case Text::Close: return {"Close", "Fermer"};
     case Text::FullScreen: return {"Full screen", "Plein écran"};
     case Text::OfferIcon: return {"Add %s to the applications menu?", "Ajouter %s au menu des applications ?"};
     case Text::Add: return {"Add", "Ajouter"};

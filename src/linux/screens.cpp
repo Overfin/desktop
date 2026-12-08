@@ -47,15 +47,13 @@ window.overfin, window.overfin > * { background: #0C0D11; color: #ECECF0; }
 .overfin .modal { padding: 20px; margin: 20px; }
 .overfin .modal-title { font-size: 18px; font-weight: bold; color: #ECECF0; margin-bottom: 8px; }
 .overfin .modal-message { color: #A1A4AD; font-size: 15px; margin-bottom: 16px; }
-.overfin .titlebar { min-height: 40px; background: transparent; }
-.overfin .titlebar.solid { background: #0C0D11; }
-.overfin .titlebar.faded { opacity: 0; }
-.overfin .titlebar { transition: opacity 200ms ease-out; }
-.overfin .titlebar button.bar { background: rgba(12, 13, 17, 0.55); color: #ECECF0; border: none; border-radius: 999px; min-width: 32px; min-height: 32px; padding: 0; margin: 4px; }
-.overfin .titlebar button.bar:hover { background: rgba(106, 168, 255, 0.28); }
-.overfin .titlebar windowcontrols button { background: rgba(12, 13, 17, 0.55); color: #ECECF0; border-radius: 999px; min-width: 28px; min-height: 28px; margin: 0 3px; padding: 2px; }
-.overfin .titlebar windowcontrols button:hover { background: rgba(106, 168, 255, 0.28); }
-.overfin .titlebar windowcontrols button.close:hover { background: #FF6B6B; color: #0B1020; }
+.overfin .controls { transition: opacity 200ms ease-out; }
+.overfin .controls.faded { opacity: 0; }
+.overfin button.control { background: none; border: none; box-shadow: none; color: #F2F2F5; -gtk-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7); min-width: 32px; min-height: 32px; padding: 0; margin: 4px 2px; border-radius: 999px; }
+.overfin button.control:hover { color: #FFFFFF; -gtk-icon-shadow: 0 1px 3px rgba(0, 0, 0, 1), 0 0 10px rgba(0, 0, 0, 0.9); }
+.overfin button.control:active { color: #C9D8FF; }
+.overfin button.control.close:hover { color: #FF8A8A; }
+.overfin button.control:focus-visible { outline: 2px solid #6AA8FF; outline-offset: -2px; }
 .overfin popover.menu contents { background: #16181E; color: #ECECF0; border: 1px solid #2B2F39; border-radius: 10px; }
 .overfin popover.menu modelbutton:hover { background: rgba(106, 168, 255, 0.14); }
 .overfin .site { background: transparent; }

@@ -16,7 +16,7 @@
 #include "screens.h"
 #include "shortcuts.h"
 #include "site.h"
-#include "titlebar.h"
+#include "controls.h"
 
 namespace overfin::gtk {
 
@@ -185,15 +185,15 @@ Window::Window(App &app, const std::string &server) : app_(app), server_(server)
     gtk_window_set_title(window_, text(Text::AppName));
     gtk_window_set_icon_name(window_, kAppId);
     gtk_widget_set_size_request(GTK_WIDGET(window_), WindowState::kMinWidth, WindowState::kMinHeight);
-    // The app's own title bar (titlebar.cpp): the system's is replaced by
-    // nothing, the window keeps its edges, shadow and resizing.
+    // No title bar: the system's is replaced by nothing (the window keeps its
+    // edges, shadow and resizing); the app's controls float over the page.
     GtkWidget *none = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_visible(none, FALSE);
     gtk_window_set_titlebar(window_, none);
 
     screens_ = std::make_unique<Screens>(*this);
     site_ = std::make_unique<Site>(*this);
-    titlebar_ = std::make_unique<Titlebar>(*this);
+    controls_ = std::make_unique<Controls>(*this);
 
     stack_ = gtk_stack_new();
     gtk_stack_set_transition_type(GTK_STACK(stack_), GTK_STACK_TRANSITION_TYPE_NONE);
@@ -204,7 +204,7 @@ Window::Window(App &app, const std::string &server) : app_(app), server_(server)
 
     GtkWidget *root = gtk_overlay_new();
     gtk_overlay_set_child(GTK_OVERLAY(root), stack_);
-    gtk_overlay_add_overlay(GTK_OVERLAY(root), titlebar_->widget());
+    controls_->attach(GTK_OVERLAY(root));
     modal_ = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_visible(modal_, FALSE);
     gtk_overlay_add_overlay(GTK_OVERLAY(root), modal_);
@@ -250,6 +250,7 @@ Window::Window(App &app, const std::string &server) : app_(app), server_(server)
 
     g_signal_connect(window_, "close-request", G_CALLBACK(on_close), this);
     g_signal_connect(window_, "notify::fullscreened", G_CALLBACK(on_fullscreened), this);
+    g_signal_connect(window_, "notify::maximized", G_CALLBACK(on_maximized), this);
     g_signal_connect(window_, "realize", G_CALLBACK((+[](GtkWidget *, gpointer self) { static_cast<Window *>(self)->apply_app_id(); })), this);
     g_signal_connect(window_, "destroy", G_CALLBACK((+[](GtkWidget *, gpointer self) {
         auto *w = static_cast<Window *>(self);
@@ -333,8 +334,13 @@ gboolean Window::on_close(GtkWindow *, gpointer self) {
 void Window::on_fullscreened(GObject *, GParamSpec *, gpointer self) {
     auto *w = static_cast<Window *>(self);
     bool on = w->fullscreen();
-    w->titlebar_->set_fullscreen(on);
+    w->controls_->set_fullscreen(on);
     w->site_->fullscreen_changed(on);
+}
+
+void Window::on_maximized(GObject *, GParamSpec *, gpointer self) {
+    auto *w = static_cast<Window *>(self);
+    w->controls_->set_maximized(gtk_window_is_maximized(w->window_));
 }
 
 void Window::show(Page page, bool remember) {
@@ -345,8 +351,10 @@ void Window::show(Page page, bool remember) {
     if (page != Page::Site) {
         gtk_window_set_title(window_, text(Text::AppName));
         // Over the app's own screens, the bar is see-through, always there.
-        titlebar_->set_solid(false);
-        titlebar_->set_shown(true);
+        // Over the app's own screens, the controls are always there, and the
+        // space between them moves the window.
+        controls_->set_draggable(true);
+        controls_->set_shown(true);
     } else {
         gtk_window_set_title(window_, site_->brand_name().c_str());
     }
@@ -441,7 +449,7 @@ void Window::back() {
 void Window::update_back() {
     bool somewhere = !history_.empty() || (page_ == Page::Site && site_->can_go_back());
     bool player = page_ == Page::Site && site_->on_player();
-    titlebar_->set_back_visible(somewhere && !player);
+    controls_->set_back_visible(somewhere && !player);
 }
 
 void Window::toggle_fullscreen() { set_fullscreen(!fullscreen()); }

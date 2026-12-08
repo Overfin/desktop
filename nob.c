@@ -36,7 +36,7 @@ static const char *linux_sources[] = {
     "src/linux/http.cpp",
     "src/linux/screens.cpp",
     "src/linux/site.cpp",
-    "src/linux/titlebar.cpp",
+    "src/linux/controls.cpp",
     "src/linux/video.cpp",
     "src/linux/mpris.cpp",
     "src/linux/shortcuts.cpp",
