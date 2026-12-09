@@ -43,9 +43,13 @@ static void plain_http_only_for_a_private_address() {
     CHECK(origin("[fd12::1]") == "http://[fd12::1]");
     CHECK(origin("[2001:db8::1]") == "https://[2001:db8::1]");
     CHECK(origin("https://192.168.1.10") == "https://192.168.1.10");
+    CHECK(origin("127.0.0.1:8080") == "http://127.0.0.1:8080");
+    CHECK(origin("http://127.1.2.3") == "http://127.1.2.3");
+    CHECK(origin("http://[::1]:8080") == "http://[::1]:8080");
+    CHECK(origin("[0:0:0:0:0:0:0:1]") == "http://[0:0:0:0:0:0:0:1]");
     CHECK(origin("8.8.8.8") == "https://8.8.8.8");
-    for (const char *no : {"http://8.8.8.8", "http://172.32.0.1", "http://100.128.0.1", "http://192.168.1.300", "http://127.0.0.1",
-                           "http://[2001:db8::1]", "http://media.home.arpa", "http://10.0.0.1.example.org"}) {
+    for (const char *no : {"http://8.8.8.8", "http://172.32.0.1", "http://100.128.0.1", "http://192.168.1.300", "http://localhost",
+                           "http://[::2]", "http://[1::]", "http://[2001:db8::1]", "http://media.home.arpa", "http://10.0.0.1.example.org"}) {
         if (origin_of(no)) std::fprintf(stderr, "  accepted: %s\n", no);
         CHECK(!origin_of(no));
     }

@@ -193,12 +193,17 @@ bool private_address(const std::string &host) {
     if (ipv4(host, b)) {
         if (std::any_of(std::begin(b), std::end(b), [](int n) { return n > 255; })) return false;
         return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) ||
-               (b[0] == 100 && b[1] >= 64 && b[1] <= 127);
+               (b[0] == 100 && b[1] >= 64 && b[1] <= 127) || b[0] == 127;
     }
     // An IPv6 literal, as an origin writes it: [fd00::1].
     if (host.size() < 4 || host.front() != '[' || host.back() != ']') return false;
     std::string inner = host.substr(1, host.size() - 2);
     if (!ipv6_literal(inner)) return false;
+    // ::1 however written: nothing but zeros before its last 1.
+    std::size_t last = inner.rfind(':');
+    std::string tail = inner.substr(last + 1);
+    tail.erase(0, tail.find_first_not_of('0'));
+    if (inner.find_first_not_of("0:") >= last && tail == "1") return true;
     std::string first = inner.substr(0, inner.find(':'));
     if (first.empty() || first.size() > 4) return false;
     int word = std::stoi(first, nullptr, 16);

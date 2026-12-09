@@ -26,8 +26,8 @@ logo when it has its own branding; that entry opens its own server, in a
 window of its own.
 
 Addresses must use https, but for a private network's address written as
-such (as `192.168.1.10`, a server's gateway on its LAN), which may be plain
-http: the same rules as Overfin for Android.
+such (as `192.168.1.10`, a server's gateway on its LAN) or the computer's own
+(`127.0.0.1`, `[::1]`), which may be plain http: the same rules as Overfin for Android.
 
 The window has no title bar: the site goes up to the window's edge, and the
 app's controls float over its top: back, a menu (the servers, full screen)

@@ -59,7 +59,8 @@ std::optional<std::string> origin_of(const std::string &typed);
 
 // private_address tells whether host is an IP address of a private network,
 // written as such: 10/8, 172.16/12, 192.168/16, 100.64/10 (the shared range
-// VPNs use), and unique-local IPv6 (fc00::/7). A name is never one: what it
+// VPNs use), unique-local IPv6 (fc00::/7), and the machine's own (127/8,
+// ::1). A name is never one: what it
 // stands for can't be checked here, nor stays the same.
 bool private_address(const std::string &host);
 
