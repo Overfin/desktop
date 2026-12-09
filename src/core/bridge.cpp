@@ -15,7 +15,8 @@ namespace {
 //
 // The site's full screen is the app's (OverfinFullscreen, as on Android): the
 // web view's own would draw the element over everything, black, hiding the
-// picture under the page.
+// picture under the page. The page sees only the full screen it asked for:
+// leaving it (its player closing) keeps the window's own, set by the user.
 //
 // Backspace outside a text field goes back, as the window's other ways do;
 // Esc ends full screen. Both only when the page left the key alone.
@@ -58,12 +59,24 @@ constexpr const char *kScript = R"JS((() => {
   };
   Object.defineProperty(window, 'OverfinNative', { value: Object.freeze(native), configurable: false, writable: false });
   Object.defineProperty(window, 'OverfinApp', { value: Object.freeze({ hdr: () => '["hdr10","hlg"]' }), configurable: false, writable: false });
-  let on = false;
-  Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get() { return on ? document.documentElement : null; } });
+  // on: the window is in full screen. asked: the page asked for it; kept: it already was, the user's own.
+  let on = false, asked = false, kept = false;
+  const shown = () => asked && on;
+  const change = (f) => { const was = shown(); f(); if (shown() !== was) document.dispatchEvent(new Event('fullscreenchange')); };
+  Object.defineProperty(Document.prototype, 'fullscreenElement', { configurable: true, get() { return shown() ? document.documentElement : null; } });
   Object.defineProperty(Document.prototype, 'fullscreenEnabled', { configurable: true, get() { return true; } });
-  Element.prototype.requestFullscreen = function () { post('fullscreen', true); return Promise.resolve(); };
-  Document.prototype.exitFullscreen = function () { post('fullscreen', false); return Promise.resolve(); };
-  window.__appFullscreen = (v) => { if (on === v) return; on = v; document.dispatchEvent(new Event('fullscreenchange')); };
+  Element.prototype.requestFullscreen = function () {
+    change(() => { if (!asked) { asked = true; kept = on; } });
+    if (!on) post('fullscreen', true);
+    return Promise.resolve();
+  };
+  Document.prototype.exitFullscreen = function () {
+    if (!asked) return Promise.resolve();
+    change(() => { asked = false; });
+    if (!kept) post('fullscreen', false);
+    return Promise.resolve();
+  };
+  window.__appFullscreen = (v) => change(() => { on = v; if (!v) asked = false; });
   const editable = (el) => {
     for (let e = el; e; e = e.parentElement) {
       if (e.isContentEditable) return true;
