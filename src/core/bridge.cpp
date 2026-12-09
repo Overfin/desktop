@@ -76,7 +76,8 @@ constexpr const char *kScript = R"JS((() => {
     if (!kept) post('fullscreen', false);
     return Promise.resolve();
   };
-  window.__appFullscreen = (v) => change(() => { on = v; if (!v) asked = false; });
+  // Only a window leaving full screen ends the page's: the app also says the state as a page loads.
+  window.__appFullscreen = (v) => change(() => { if (on && !v) asked = false; on = v; });
   const editable = (el) => {
     for (let e = el; e; e = e.parentElement) {
       if (e.isContentEditable) return true;
