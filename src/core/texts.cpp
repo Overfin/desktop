@@ -43,13 +43,13 @@ Pair pair(Text t) {
     case Text::OfferIcon: return {"Add %s to the applications menu?", "Ajouter %s au menu des applications ?"};
     case Text::Add: return {"Add", "Ajouter"};
     case Text::LicensesIntro:
-        return {"Overfin for desktop\nMIT License. Source: https://github.com/Overfin/desktop\n\n"
+        return {"Overfin for desktop\nGNU Affero General Public License, version 3. Source: https://github.com/Overfin/desktop\n\n"
                 "It uses, as your system installed them:\n\n"
                 "GTK 4 (the window and the app's screens)\nLicensed under the GNU Lesser General Public License, version 2.1 or later. https://gtk.org\n\n"
                 "WebKitGTK (the server's site)\nLicensed under the GNU Lesser General Public License, version 2.1, and BSD licenses. https://webkitgtk.org\n\n"
                 "libmpv (the video player), with FFmpeg\nLicensed under the GNU Lesser General Public License, version 2.1 or later, or the GPL, as your system built them. https://mpv.io, https://ffmpeg.org\n\n"
                 "libsoup (the server check)\nLicensed under the GNU Lesser General Public License, version 2 or later. https://libsoup.gnome.org",
-                "Overfin pour ordinateur\nLicence MIT. Source : https://github.com/Overfin/desktop\n\n"
+                "Overfin pour ordinateur\nLicence publique générale GNU Affero, version 3. Source : https://github.com/Overfin/desktop\n\n"
                 "Il utilise, tels que votre système les a installés :\n\n"
                 "GTK 4 (la fenêtre et les écrans de l'application)\nSous licence GNU Lesser General Public License, version 2.1 ou ultérieure. https://gtk.org\n\n"
                 "WebKitGTK (le site du serveur)\nSous licence GNU Lesser General Public License, version 2.1, et licences BSD. https://webkitgtk.org\n\n"

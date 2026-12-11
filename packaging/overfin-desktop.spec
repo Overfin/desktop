@@ -4,7 +4,7 @@ Name:           overfin-desktop
 Version:        %{app_version}
 Release:        1%{?dist}
 Summary:        Overfin's app for the desktop
-License:        MIT
+License:        AGPL-3.0-only
 URL:            https://github.com/Overfin/desktop
 Source0:        overfin-desktop-%{version}.tar.gz
 

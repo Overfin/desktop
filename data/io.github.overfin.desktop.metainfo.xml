@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.overfin.desktop</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>AGPL-3.0-only</project_license>
   <name>Overfin</name>
   <summary>Your Overfin servers' films and series</summary>
   <summary xml:lang="fr">Les films et séries de vos serveurs Overfin</summary>

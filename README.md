@@ -101,5 +101,6 @@ The build is [nob.h](https://github.com/tsoding/nob.h), by Alexey Kutepov
 
 ## License
 
-MIT. The app uses the system's GTK 4, WebKitGTK, libsoup and libmpv (with
+Copyright © 2026 The Overfin contributors. Licensed under the [GNU Affero General Public License, version 3](LICENSE) only (AGPL-3.0-only).
+The app uses the system's GTK 4, WebKitGTK, libsoup and libmpv (with
 FFmpeg), under their own licences, which the app lists under Licenses.

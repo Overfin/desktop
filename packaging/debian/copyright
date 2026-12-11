@@ -4,12 +4,25 @@ Source: https://github.com/Overfin/desktop
 
 Files: *
 Copyright: 2026 The Overfin contributors
-License: MIT
+License: AGPL-3.0-only
 
 Files: nob.h
 Copyright: 2024 Alexey Kutepov
 License: MIT
 Comment: nob.h is also in the public domain, at your choice (its own text).
+
+License: AGPL-3.0-only
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU Affero General Public License as published
+ by the Free Software Foundation, version 3.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU Affero General Public License for more details.
+ .
+ On Debian systems, the full text of the GNU Affero General Public License
+ version 3 can be found in /usr/share/common-licenses/AGPL-3.0.
 
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a copy
