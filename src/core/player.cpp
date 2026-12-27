@@ -463,6 +463,16 @@ void Player::handle(const mpv_event &event) {
                          prop("video-params/w").c_str(), prop("video-params/h").c_str(), prop("container-fps").c_str(),
                          prop("hwdec-current").c_str(), prop("display-fps").c_str(), prop("current-tracks/audio/codec").c_str());
         }
+        // The picture's size, read again: mpv tells it only when it changes, so a film loaded
+        // over another of the same size would keep the zero that load() set.
+        if (width_ == 0 || height_ == 0) {
+            int64_t w = 0, h = 0;
+            if (mpv_get_property(mpv_, "dwidth", MPV_FORMAT_INT64, &w) >= 0 && mpv_get_property(mpv_, "dheight", MPV_FORMAT_INT64, &h) >= 0 && w > 0 && h > 0) {
+                width_ = static_cast<int>(w);
+                height_ = static_cast<int>(h);
+                report({"resize"});
+            }
+        }
         bool was_seeking = seeking_;
         seeking_ = false;
         ready_ = true;
